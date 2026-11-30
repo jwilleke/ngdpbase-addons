@@ -33,6 +33,12 @@
       "icon": "house-user",
       "color": "#20c997"
     },
+    "accommodation-owner-self": {
+      "description": "As an owner of your own unit: add, end and change the contact details of its occupants, and set where its invoices go. The add-on checks that you are a current owner of the unit on every request",
+      "label": "Change your own unit's occupants and billing",
+      "icon": "user-pen",
+      "color": "#6f42c1"
+    },
     "accommodation-manage": {
       "description": "Manage the accommodation add-on: accommodations, owners and the directory import",
       "label": "Manage accommodations",
@@ -179,14 +185,18 @@
     },
     {
       "id": "accommodation-self-service",
-      "name": "Accommodation: every user's own units",
-      "description": "A permission over a person's own records goes to every user through vault-owner (ngdpbase#1539). The add-on still checks that the person holds a current entry for the unit.",
+      "name": "Accommodation: owners' and occupants' own units",
+      "description": "Owners and occupants see their own units, through the roles the add-on gives from their dated entries (operator, 2026-11-28, ngdpbase-addons#60). The add-on still checks that the person holds a current entry for the unit.",
       "priority": 90,
       "effect": "allow",
       "subjects": [
         {
           "type": "role",
-          "value": "vault-owner"
+          "value": "owner"
+        },
+        {
+          "type": "role",
+          "value": "occupant"
         }
       ],
       "resources": [
@@ -197,6 +207,28 @@
       ],
       "actions": [
         "accommodation-self"
+      ]
+    },
+    {
+      "id": "accommodation-owner-self-service",
+      "name": "Accommodation: owners' changes to their own units",
+      "description": "Owners change their own unit's occupants and where its invoices go; occupants do not (operator, 2026-11-28, ngdpbase-addons#60). The add-on still checks that the person is a current owner of the unit.",
+      "priority": 90,
+      "effect": "allow",
+      "subjects": [
+        {
+          "type": "role",
+          "value": "owner"
+        }
+      ],
+      "resources": [
+        {
+          "type": "page",
+          "pattern": "*"
+        }
+      ],
+      "actions": [
+        "accommodation-owner-self"
       ]
     }
   ]

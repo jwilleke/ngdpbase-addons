@@ -467,8 +467,8 @@ export default class ResidencyManager {
 
   /**
    * The units the caller holds a current ownership or occupies entry for, today (#36). The door
-   * decides first, with the caller's context: `accommodation-self`, which every user holds through
-   * vault-owner, and then the caller's own current entries, which are the only units returned.
+   * decides first, with the caller's context: `accommodation-self`, which the roles `owner` and
+   * `occupant` hold (#60), and then the caller's own current entries, which are the only units returned.
    * Only then are the other people read, under the system context with a reason naming the caller
    * (settled with ngdpbase core, 2026-10-25), and only the fields the viewer may see are returned.
    */
@@ -531,7 +531,7 @@ export default class ResidencyManager {
   /**
    * Sets where the unit's invoices go (ngdpbase#2042; operator, 2026-10-25): the whole list of
    * billing entries, each a free-form address and a share; a unit must keep at least one. The treasurer (`accommodation-manage`) may, and so may any current owner of the unit
-   * (`accommodation-self`), with the same rights. Checked before anything is written. Recorded as
+   * (`accommodation-self` and `accommodation-owner-self`, #60), with the same rights. Checked before anything is written. Recorded as
    * `accommodation-billing-update` under the caller first (on-failure refuse; counts, never the
    * addresses), then written by AccommodationManager under the system context with a reason naming
    * the caller, then the holders of `accommodation-notices` are told.
@@ -541,8 +541,10 @@ export default class ResidencyManager {
     if (!changes?.writeBilling || !this.decide || !this.systemContext) throw new Error('ResidencyManager was started without its billing door');
     let by: 'treasurer' | 'owner' = 'treasurer';
     if (!(await this.decide(ctx, { action: 'accommodation-manage' })).permit) {
-      const decision = await this.decide(ctx, { action: 'accommodation-self' });
-      if (!decision.permit) throw new AccommodationRefusedError('accommodation-self', decision);
+      for (const action of ['accommodation-self', 'accommodation-owner-self']) {
+        const decision = await this.decide(ctx, { action });
+        if (!decision.permit) throw new AccommodationRefusedError(action, decision);
+      }
       by = 'owner';
     }
     const me = ctx.username ?? '';
@@ -609,9 +611,9 @@ export default class ResidencyManager {
   /**
    * An owner changes their occupant's phones, work details and emergency contact (#37; operator,
    * 2026-10-22: it applies at once, with a notice to the reviewers). The door decides with the
-   * owner's context: `accommodation-self`, the caller a current owner of the unit, the person a
-   * current occupant of it, and only those fields; never the occupant's name, email or home
-   * address. Recorded as `accommodation-occupant-update` under the owner first (on-failure refuse;
+   * owner's context: `accommodation-self` and `accommodation-owner-self` (#60), the caller a
+   * current owner of the unit, the person a current occupant of it, and only those fields; never
+   * the occupant's name, email or home address. Recorded as `accommodation-occupant-update` under the owner first (on-failure refuse;
    * names, never values), then the occupant's identity record is written by core's IdentityManager
    * under the system context with a reason naming the owner, unit and occupant (settled with
    * ngdpbase core, 2026-10-25), then the holders of `accommodation-notices` are told. The kinds an
@@ -620,8 +622,10 @@ export default class ResidencyManager {
   async updateOccupantDetails(ctx: ActorContext, id: string, occupant: string, answers: Record<string, unknown>): Promise<void> {
     const changes = this.changes;
     if (!changes || !this.identities || !this.decide || !this.systemContext) throw new Error('ResidencyManager was started without its identity door');
-    const decision = await this.decide(ctx, { action: 'accommodation-self' });
-    if (!decision.permit) throw new AccommodationRefusedError('accommodation-self', decision);
+    for (const action of ['accommodation-self', 'accommodation-owner-self']) {
+      const decision = await this.decide(ctx, { action });
+      if (!decision.permit) throw new AccommodationRefusedError(action, decision);
+    }
     const me = ctx.username ?? '';
     if (!this.accommodation(id)) throw new LinkChangeRefusedError(`no accommodation ${id}`);
     const system = this.systemContext(`accommodation: ${me}, an owner of unit ${id}, changes the contact details of its occupant ${occupant}`);
@@ -658,9 +662,9 @@ export default class ResidencyManager {
 
   /**
    * A signed-in owner adds an occupant to their unit (#37; operator, 2026-10-25: no approval, also
-   * for someone with no account). The door decides with the owner's context: `accommodation-self`
-   * and a current owner of the unit, for an occupies entry on that unit only. The account is found
-   * by email; more than one is never guessed, and with none the owner names a username for a new
+   * for someone with no account). The door decides with the owner's context: `accommodation-self`,
+   * `accommodation-owner-self` (#60) and a current owner of the unit, for an occupies entry on that
+   * unit only. The account is found by email; more than one is never guessed, and with none the owner names a username for a new
    * one. Recorded as `accommodation-occupant-add` under the owner first (on-failure refuse; names,
    * never values). A new account is then made with no password and invited, under the system
    * context with a reason naming the owner and unit; the entry is added through changeLink as the
@@ -671,8 +675,10 @@ export default class ResidencyManager {
     Promise<{ username: string; created: boolean; invitation?: { outcome: string; reason?: string } }> {
     const changes = this.changes;
     if (!changes?.createUser || !changes.inviteUser || !this.decide || !this.systemContext) throw new Error('ResidencyManager was started without its account door');
-    const decision = await this.decide(ctx, { action: 'accommodation-self' });
-    if (!decision.permit) throw new AccommodationRefusedError('accommodation-self', decision);
+    for (const action of ['accommodation-self', 'accommodation-owner-self']) {
+      const decision = await this.decide(ctx, { action });
+      if (!decision.permit) throw new AccommodationRefusedError(action, decision);
+    }
     const me = ctx.username ?? '';
     const system = this.systemContext(`accommodation: ${me}, an owner of unit ${id}, adds an occupant`);
     if (!this.accommodation(id)) throw new LinkChangeRefusedError(`no accommodation ${id}`);
@@ -1019,7 +1025,8 @@ export default class ResidencyManager {
    * between `occupies` and `ownership` in the same write: an occupant who turns out to be an owner.
    *
    * Without `accommodation-manage`, a current owner of a unit may end an occupant's entry on that
-   * unit (#37; settled with ngdpbase core, 2026-10-25): `accommodation-self`, the caller a current
+   * unit (#37; settled with ngdpbase core, 2026-10-25): `accommodation-self` and
+   * `accommodation-owner-self` (#60), the caller a current
    * owner of the entry's unit, an occupies entry, and `end` only; never an owner's entry. It is
    * recorded the same way, and the holders of `accommodation-notices` are told.
    */
@@ -1102,7 +1109,8 @@ export default class ResidencyManager {
   }
 
   /**
-   * Whether the caller may make this change as an owner of the unit (#37): `accommodation-self`, a
+   * Whether the caller may make this change as an owner of the unit (#37): `accommodation-self` and
+   * `accommodation-owner-self` (#60), a
    * current ownership entry on the unit, and either adding an occupies entry on that unit or ending
    * one. For an end, the entry is read here to find its unit; the write then checks it has not
    * changed since. Never an owner's entry: those need approval (#40).
@@ -1112,8 +1120,9 @@ export default class ResidencyManager {
     const adding = change.op === 'add' && change.link.type === 'occupant';
     const ending = change.op === 'end' && change.at.type === 'occupant';
     if (!adding && !ending) return false;
-    const self = await this.decide(ctx, { action: 'accommodation-self' });
-    if (!self.permit) return false;
+    for (const action of ['accommodation-self', 'accommodation-owner-self']) {
+      if (!(await this.decide(ctx, { action })).permit) return false;
+    }
     const system = this.systemContext(`accommodation: whether ${ctx.username} owns the unit of ${username}'s occupancy`);
     if (change.op === 'add') return (await this.owners(system, change.link.parcel)).some(o => o.username === ctx.username);
     const target = (await this.users(system)).find(u => u.username === username);

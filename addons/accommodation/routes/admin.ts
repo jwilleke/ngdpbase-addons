@@ -13,7 +13,9 @@
  *   POST /mine/:parcel/occupant-details an owner changes an occupant's phones, work and emergency contact (#37)
  *   POST /mine/:parcel/occupant-add  an owner adds an occupant, with a new account and invitation when needed (#37)
  *
- * Seeing them asks `accommodation-read`; a change asks `accommodation-manage` here, and
+ * Seeing them asks `accommodation-read`; a change asks `accommodation-manage` here, and an owner's
+ * change to occupants or billing on /mine asks `accommodation-self` and `accommodation-owner-self`
+ * (#60); either way
  * ResidencyManager asks again at its door, records the change and writes it through
  * UserManager. A refusal goes out through enforceDeny and sendApiError; a change refused for
  * a reason (a bad date, an unknown person) goes back to the page with the reason.
@@ -304,6 +306,7 @@ export default function adminRoutes(engine: Engine, host: AddonHost): Router {
       const ctx = ApiContext.from(req, engine as never);
       try {
         await ctx.requirePermission('accommodation-self');
+        await ctx.requirePermission('accommodation-owner-self');
         const body = (req.body ?? {}) as Record<string, unknown>;
         const result = await managers().residency.addOccupant(ctx.getActor(), String(req.params['parcel']), {
           email: text(body, 'email'), name: text(body, 'name'), username: text(body, 'username'), from: text(body, 'from'), to: text(body, 'to')
@@ -338,6 +341,7 @@ export default function adminRoutes(engine: Engine, host: AddonHost): Router {
       const ctx = ApiContext.from(req, engine as never);
       try {
         await ctx.requirePermission('accommodation-self');
+        await ctx.requirePermission('accommodation-owner-self');
         const body = (req.body ?? {}) as Record<string, unknown>;
         // Only the fields an owner may change are passed on; the manager refuses anything else.
         const answers = Object.fromEntries(OCCUPANT_EDITABLE_FIELDS.map(f => [f, text(body, f)]));
@@ -368,6 +372,7 @@ export default function adminRoutes(engine: Engine, host: AddonHost): Router {
       const ctx = ApiContext.from(req, engine as never);
       try {
         await ctx.requirePermission('accommodation-self');
+        await ctx.requirePermission('accommodation-owner-self');
         const body = (req.body ?? {}) as Record<string, unknown>;
         const at = { type: 'occupant' as const, index: Number(text(body, 'index')), expected: typeof body['expected'] === 'string' ? body['expected'] : '' };
         // changeLink decides whether this caller may end it as an owner of its unit.
@@ -476,13 +481,13 @@ export default function adminRoutes(engine: Engine, host: AddonHost): Router {
 
   // Where the unit's invoices go (ngdpbase#2042): the treasurer from the unit's page, an owner from
   // their own; ResidencyManager.setBilling decides which, and refuses the same things for both.
-  const billingRoute = (permission: 'accommodation-manage' | 'accommodation-self', back: (parcel: string) => string) =>
+  const billingRoute = (permissions: string[], back: (parcel: string) => string) =>
     (req: Request, res: Response) => {
       void (async () => {
         const ctx = ApiContext.from(req, engine as never);
         const parcel = String(req.params['parcel']);
         try {
-          await ctx.requirePermission(permission);
+          for (const permission of permissions) await ctx.requirePermission(permission);
           await managers().residency.setBilling(ctx.getActor(), parcel, billingFrom((req.body ?? {}) as Record<string, unknown>));
           res.redirect(`${back(parcel)}?flash=billing-saved`);
         } catch (err) {
@@ -504,8 +509,8 @@ export default function adminRoutes(engine: Engine, host: AddonHost): Router {
         }
       })();
     };
-  router.post('/residents/:parcel/billing', billingRoute('accommodation-manage', parcel => `/addons/accommodation/residents/${encodeURIComponent(parcel)}`));
-  router.post('/mine/:parcel/billing', billingRoute('accommodation-self', () => '/addons/accommodation/mine'));
+  router.post('/residents/:parcel/billing', billingRoute(['accommodation-manage'], parcel => `/addons/accommodation/residents/${encodeURIComponent(parcel)}`));
+  router.post('/mine/:parcel/billing', billingRoute(['accommodation-self', 'accommodation-owner-self'], () => '/addons/accommodation/mine'));
 
   return router;
 }

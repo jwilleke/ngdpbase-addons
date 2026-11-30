@@ -25,7 +25,7 @@ function open() {
     users: async (c) => { readAs.push(c); return USERS; },
     accommodation: (id) => byId.get(id),
     today: () => TEST_TODAY,
-    // every user holds accommodation-self through vault-owner; 'visitor' stands for anonymous
+    // every owner and occupant holds accommodation-self; 'visitor' stands for someone with neither role
     decide: async (c) => ({ permit: (c as { username?: string }).username !== 'visitor', applicable: true, reason: 'test' }),
     systemContext: (reason) => ({ username: 'system', roles: [], isAuthenticated: true, reason }) as unknown as ActorContext
   });
@@ -86,7 +86,7 @@ describe('ResidencyManager.setBilling (ngdpbase#2042)', () => {
       users: async () => USERS,
       accommodation: (id) => units.get(id),
       today: () => TEST_TODAY,
-      // 'treasurer' holds accommodation-manage; every user but 'visitor' holds accommodation-self
+      // 'treasurer' holds accommodation-manage; every user but 'visitor' holds accommodation-self and accommodation-owner-self
       decide: async (c, { action }) => {
         const who = (c as { username?: string }).username;
         return { permit: action === 'accommodation-manage' ? who === 'treasurer' : who !== 'visitor', applicable: true, reason: 'test' };
@@ -264,7 +264,7 @@ describe('ResidencyManager.addOccupant (#37)', () => {
     const notices: string[] = [];
     const byId = new Map(SAMPLE_ACCOMMODATIONS.map(u => [u.id, u]));
     const decide = async (c: ActorContext, { action }: { action: string }) =>
-      ({ permit: action === 'accommodation-self' && (c as { username?: string }).username !== 'visitor', applicable: true, reason: 'test' });
+      ({ permit: ['accommodation-self', 'accommodation-owner-self'].includes(action) && (c as { username?: string }).username !== 'visitor', applicable: true, reason: 'test' });
     const m = new ResidencyManager({
       users: async () => structuredClone(users),
       accommodation: (id) => byId.get(id),
