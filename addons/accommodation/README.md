@@ -140,8 +140,11 @@ written in one step per account, through `UserManager.updateUser`'s function for
 
 __My accommodation__ (`/addons/accommodation/mine`) shows a signed-in person the units they own or
 live in today ([#36](https://github.com/jwilleke/ngdpbase-addons/issues/36)), under
-`accommodation-self`, which every user holds through `vault-owner`. A person with no current entry
-sees none, and is pointed at the Occupancy information form.
+`accommodation-self`, which the roles `owner` and `occupant` hold
+([#60](https://github.com/jwilleke/ngdpbase-addons/issues/60)). An account with neither role is
+refused. A person whose role has not yet followed their entries sees no unit, and is pointed at the
+Occupancy information form. Changes to the unit's occupants and billing also need
+`accommodation-owner-self`, which only the role `owner` holds.
 
 - Each unit shows its address, its category and assessment (in the site's currency, through core's
   `formatMoney`), its current owners by name, and its occupants.
@@ -153,8 +156,8 @@ sees none, and is pointed at the Occupancy information form.
   of the unit may change where its invoices go, everything the treasurer can: type each address, set
   the shares, add or remove an address (operator, 2026-10-25). It applies at once.
   `ResidencyManager.setBilling` decides with the caller's context (`accommodation-manage` for the
-  treasurer, else `accommodation-self` and a current owner of the unit) and checks the entries before
-  anything is written. It records `accommodation-billing-update` as the caller first (on-failure
+  treasurer, else `accommodation-self`, `accommodation-owner-self` and a current owner of the unit)
+  and checks the entries before anything is written. It records `accommodation-billing-update` as the caller first (on-failure
   `refuse`; counts, never the addresses), has `AccommodationManager` write it under the system context
   with a reason naming the caller, then tells the holders of `accommodation-notices` (admins on day
   one; a site grants its board).
@@ -164,12 +167,13 @@ sees none, and is pointed at the Occupancy information form.
   It is one key for the whole store, since the provider saves every accommodation in one file.
 - __An occupant moved out__ ([#37](https://github.com/jwilleke/ngdpbase-addons/issues/37)): an owner sets
   the last date of a current occupant's entry on their own unit. It goes through `changeLink`, which,
-  without `accommodation-manage`, lets a current owner of the entry's unit end an occupies entry and
-  nothing else. It is recorded the same way, and the holders of `accommodation-notices` are told.
+  without `accommodation-manage`, lets a current owner of the entry's unit (`accommodation-self` and
+  `accommodation-owner-self`) end an occupies entry and nothing else. It is recorded the same way, and the holders of `accommodation-notices` are told.
 - __An occupant's contact details__ (#37): an owner sees and changes a current occupant's home and
   other phones, business mailing address and phone, and emergency contact, never their name, email or
   home address. `ResidencyManager.updateOccupantDetails` decides with the owner's context
-  (`accommodation-self`, a current owner, a current occupant of that unit, only those fields). It
+  (`accommodation-self`, `accommodation-owner-self`, a current owner, a current occupant of that unit,
+  only those fields). It
   records `accommodation-occupant-update` as the owner first (on-failure `refuse`; names, never
   values). Then core's `IdentityManager` writes the occupant's identity record under the system
   context with a reason naming the owner, unit and occupant, and the board is told. Those kinds are
@@ -177,7 +181,8 @@ sees none, and is pointed at the Occupancy information form.
 - __Adding an occupant__ (#37; operator, 2026-10-25: only an owner with an account adds occupants, with
   no approval): the owner gives a name, email and move-in date. The account is found by email; with
   none, the owner gives a username. `ResidencyManager.addOccupant` decides with the owner's context
-  (`accommodation-self`, a current owner, an occupies entry on that unit only), records
+  (`accommodation-self`, `accommodation-owner-self`, a current owner, an occupies entry on that unit
+  only), records
   `accommodation-occupant-add` as the owner first, and for someone new makes the account with no
   password and invites them under the system context, with a reason naming the owner and unit. Then
   it adds the entry through `changeLink`, which allows a current owner to add or end occupies entries
@@ -338,7 +343,7 @@ names the key.
 
 The board's page, core's `/executive` ([ngdpbase#2094](https://github.com/jwilleke/ngdpbase/issues/2094); design in ngdpbase's `docs/planning/executive-hub.md`):
 
-- __Grants.__ The policy `accommodation-executive-access` gives core's `executive` role `accommodation-read` and `accommodation-billing-read` (the board reads everything the organization keeps) and `accommodation-ownership-review` (it decides owners' requests to change the owners, listed on the hub from core's reviews) and `accommodation-notices` (board members are told of owners' changes; operator, 2026-10-29). Nothing that changes a unit. An owner's own page (`accommodation-self`) is theirs, as for every user.
+- __Grants.__ The policy `accommodation-executive-access` gives core's `executive` role `accommodation-read` and `accommodation-billing-read` (the board reads everything the organization keeps) and `accommodation-ownership-review` (it decides owners' requests to change the owners, listed on the hub from core's reviews) and `accommodation-notices` (board members are told of owners' changes; operator, 2026-10-29). Nothing that changes a unit. An owner's own page (`accommodation-self`) is theirs, through the `owner` role.
 - __Card.__ An __Owners and occupants__ card (`surface: 'executive'`, gated by `accommodation-read`, linking to `/addons/accommodation/residents`). Its `summary(ctx)` (`managers/executiveCard.ts`) asks `accommodation-read` again with the viewer's context, then counts: owner-change requests waiting that the viewer may decide (`host.reviews.listOpen(ctx)`, kind `accommodation.ownership-change`), units with no current owner (`withoutOwner(ctx, ids)`, as the residents page reads it) and units with no usable billing address (`withoutBilling(ids)`). Each is a figure the add-on already keeps, worked out in memory on each visit to the hub, uncached.
 - The card is registered only on a core with the hub (`AddonsManager.executiveCardsFor`). An older core keys cards by add-on alone, so the executive card would take the `/admin` card's place there.
 

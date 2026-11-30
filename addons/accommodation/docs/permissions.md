@@ -1,7 +1,7 @@
 ---
 title: Accommodation permissions and roles
 description: What each accommodation permission lets a person do, what it does not, where it is checked and recorded, and which roles hold it. The source of truth for their meaning.
-last_updated: "2026-10-29"
+last_updated: "2026-11-30"
 ---
 
 # Accommodation permissions and roles
@@ -24,7 +24,8 @@ holds what in its own `app-custom-config.json`, without touching the add-on.
 | [`accommodation-units-list`](#accommodation-units-list) | Built ([#32](https://github.com/jwilleke/ngdpbase-addons/issues/32)) | every visitor and every user |
 | [`accommodation-manage`](#accommodation-manage) | Built ([#5](https://github.com/jwilleke/ngdpbase-addons/issues/5)) | admin |
 | [`accommodation-notices`](#accommodation-notices) | Built ([#38](https://github.com/jwilleke/ngdpbase-addons/issues/38)) | admin, executive |
-| [`accommodation-self`](#accommodation-self) | Seeing your own units built ([#36](https://github.com/jwilleke/ngdpbase-addons/issues/36)); changes planned ([#16](https://github.com/jwilleke/ngdpbase-addons/issues/16)) | every user, through `vault-owner` |
+| [`accommodation-self`](#accommodation-self) | Seeing your own units built ([#36](https://github.com/jwilleke/ngdpbase-addons/issues/36)); changes planned ([#16](https://github.com/jwilleke/ngdpbase-addons/issues/16)) | `owner`, `occupant` ([#60](https://github.com/jwilleke/ngdpbase-addons/issues/60)) |
+| [`accommodation-owner-self`](#accommodation-owner-self) | Built ([#60](https://github.com/jwilleke/ngdpbase-addons/issues/60)) | `owner` |
 | [`accommodation-ownership-review`](#accommodation-ownership-review) | Built ([#40](https://github.com/jwilleke/ngdpbase-addons/issues/40)) | admin, executive |
 | [`accommodation-maintenance-read`](#accommodation-maintenance-read) | Proposed | board |
 | [`accommodation-board-read`](#accommodation-board-read) | Proposed | board |
@@ -100,22 +101,43 @@ holds what in its own `app-custom-config.json`, without touching the add-on.
 
 - __Lets a person:__ see their own unit (assessment, billing, owners and occupants, and a link to the
   dues card the accounting add-on puts on their profile, which shows their balance) and change their
-  own details. An owner also edits, adds and removes the unit's
-  occupants, and sets where the unit's invoices go.
+  own details. An owner also asks for a change of owners or shares. Editing, adding and ending the
+  unit's occupants and setting where its invoices go also need
+  [`accommodation-owner-self`](#accommodation-owner-self).
 - __Own unit means:__ a unit they hold a current link to, as owner or occupant. The add-on checks that link
   on every request; the permission alone opens nothing.
 - __Checked:__ by `ResidencyManager.ownUnits` with the person's context, first the permission and then
   their own current entries. Only then are the unit's other people read, under the system context with
   a reason naming the person, and only the fields above are returned: co-owners' and occupants' names,
   occupants' emails and the billing entries to an owner (settled with ngdpbase core, 2026-10-25).
-- __Granted:__ to every user, through the role `vault-owner`, in the add-on's own policy. Never to site
-  roles or a list of roles, never to an `authenticated` subject, and never by editing a core policy
-  (operator, 2026-10-24, [ngdpbase#1539](https://github.com/jwilleke/ngdpbase/issues/1539)): it is a
-  permission over a person's own records.
+- __Granted:__ to the roles `owner` and `occupant`, in the add-on's own policy
+  `accommodation-self-service`. The add-on gives and takes away those roles from the dated entries
+  (the job `accommodation.roles`, daily and after each change to the entries). Never to every account through
+  `vault-owner` (operator, 2026-11-28, [#60](https://github.com/jwilleke/ngdpbase-addons/issues/60),
+  reversing the decision of 2026-10-24 on [ngdpbase#1539](https://github.com/jwilleke/ngdpbase/issues/1539)),
+  never to an `authenticated` subject, and never by editing a core policy.
 - __Does not:__ change owners. An owner asks for a change of owners or shares, and it waits for a
   holder of `accommodation-ownership-review`.
 - __Implies:__ an owner sees their occupants' contact details. An occupant sees the owners' names.
 - __Recorded:__ each change made under it is recorded, and the reviewers get an advisory notice.
+- __Billing:__ under [`accommodation-owner-self`](#accommodation-owner-self).
+
+### accommodation-owner-self
+
+- __Lets a person:__ as a current owner of their own unit, add an occupant (with a new account and an
+  invitation when the person has none), end an occupant's entry, change an occupant's phones, work
+  details and emergency contact, and set where the unit's invoices go.
+- __Does not:__ change owners or shares; an owner asks for that under `accommodation-self`, and it
+  waits for a holder of `accommodation-ownership-review`. An occupant does not hold it.
+- __Checked:__ on each `/mine` change route, after `accommodation-self`, and again by
+  `ResidencyManager` (`addOccupant`, `updateOccupantDetails`, `setBilling`, and `changeLink` for an
+  owner's end of an occupies entry). Then the add-on checks that the caller is a current owner of the
+  unit; the permission alone changes nothing.
+- __Granted:__ to the role `owner` only, in the add-on's own policy `accommodation-owner-self-service`
+  (operator, 2026-11-28, [#60](https://github.com/jwilleke/ngdpbase-addons/issues/60)).
+- __Recorded:__ `accommodation-occupant-add`, `accommodation-occupant-update`,
+  `accommodation-billing-update`, and `accommodation-manage` for an ended entry, each before the
+  change, and the holders of `accommodation-notices` are told.
 - __Billing:__ any current owner may change where the unit's invoices go, as the treasurer can: the
   addresses, the shares, adding or removing one (operator, 2026-10-25,
   [ngdpbase#2042](https://github.com/jwilleke/ngdpbase/issues/2042)). It applies at once, with an
@@ -164,7 +186,7 @@ nothing until a policy grants it permissions.
 | `executive` (core) | The board, on the Executive Hub (`/executive`) | `accommodation-read`, `accommodation-billing-read`, `accommodation-ownership-review`, `accommodation-notices`, in the policy `accommodation-executive-access`. Nothing that changes a unit |
 | `board-member` | The association's board | Planned: `accommodation-read`, `accommodation-ownership-review`, `accommodation-maintenance-read`, `accommodation-board-read` |
 | `accommodation-manager` | Whoever the board grants permissions to: a management company, the reviewer, the maintenance provider | Only what the site's policy gives it; the board decides |
-| Residents | Owners and occupants with an account | Planned: `accommodation-self` |
+| `owner`, `occupant` | Owners and occupants with an account; the add-on gives the roles from their dated entries | Both: `accommodation-self`, in the policy `accommodation-self-service`. `owner` only: `accommodation-owner-self`, in the policy `accommodation-owner-self-service` |
 
 The board grants `accommodation-manager` its people and permissions through ngdpbase's own role and
 configuration screens, as an admin (operator, 2026-10-22). The add-on's admin page does not manage roles.

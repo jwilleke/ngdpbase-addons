@@ -267,7 +267,7 @@ describe('ResidencyManager.changeLink (#28)', () => {
     function asOwner() {
       const notices: string[] = [];
       const byId = new Map(SAMPLE_ACCOMMODATIONS.map(u => [u.id, u]));
-      const grants: Record<string, string[]> = { ...GRANTS, 'pat.example': ['accommodation-self'], 'kim.both': ['accommodation-self'] };
+      const grants: Record<string, string[]> = { ...GRANTS, 'pat.example': ['accommodation-self', 'accommodation-owner-self'], 'kim.both': ['accommodation-self', 'accommodation-owner-self'] };
       const decide = async (c: ActorContext, { action }: { action: string }) => ({ permit: (grants[(c as { username?: string }).username ?? ''] ?? []).includes(action), applicable: true, reason: 'test' });
       const m = new ResidencyManager({
         users: async () => structuredClone(users), accommodation: (id) => byId.get(id), today: () => TEST_TODAY,
