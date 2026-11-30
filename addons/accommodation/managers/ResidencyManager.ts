@@ -611,9 +611,9 @@ export default class ResidencyManager {
   /**
    * An owner changes their occupant's phones, work details and emergency contact (#37; operator,
    * 2026-10-22: it applies at once, with a notice to the reviewers). The door decides with the
-   * owner's context: `accommodation-self` and `accommodation-owner-self` (#60), the caller a current owner of the unit, the person a
-   * current occupant of it, and only those fields; never the occupant's name, email or home
-   * address. Recorded as `accommodation-occupant-update` under the owner first (on-failure refuse;
+   * owner's context: `accommodation-self` and `accommodation-owner-self` (#60), the caller a
+   * current owner of the unit, the person a current occupant of it, and only those fields; never
+   * the occupant's name, email or home address. Recorded as `accommodation-occupant-update` under the owner first (on-failure refuse;
    * names, never values), then the occupant's identity record is written by core's IdentityManager
    * under the system context with a reason naming the owner, unit and occupant (settled with
    * ngdpbase core, 2026-10-25), then the holders of `accommodation-notices` are told. The kinds an
@@ -663,8 +663,8 @@ export default class ResidencyManager {
   /**
    * A signed-in owner adds an occupant to their unit (#37; operator, 2026-10-25: no approval, also
    * for someone with no account). The door decides with the owner's context: `accommodation-self`,
-   * `accommodation-owner-self` (#60) and a current owner of the unit, for an occupies entry on that unit only. The account is found
-   * by email; more than one is never guessed, and with none the owner names a username for a new
+   * `accommodation-owner-self` (#60) and a current owner of the unit, for an occupies entry on that
+   * unit only. The account is found by email; more than one is never guessed, and with none the owner names a username for a new
    * one. Recorded as `accommodation-occupant-add` under the owner first (on-failure refuse; names,
    * never values). A new account is then made with no password and invited, under the system
    * context with a reason naming the owner and unit; the entry is added through changeLink as the
