@@ -114,10 +114,10 @@ describe('association register()', () => {
     (engine.opened[0] as { close(): void }).close();
   });
 
-  test('the executive role is given association-review in association\'s own policy, and no permission that writes', () => {
+  test('the executive role is given association-review and the two posting permissions in association\'s own policies, and no permission that writes', () => {
     const policies = defaults['ngdpbase.access.policies'] as Array<{ id: string; subjects: Array<{ type: string; value: string }>; actions: string[] }>;
     const forExecutive = policies.filter(p => p.subjects.some(s => s.type === 'role' && s.value === 'executive'));
-    expect(forExecutive.map(p => [p.id, p.actions])).toEqual([['association-executive-access', ['association-review']]]);
+    expect(forExecutive.map(p => [p.id, p.actions])).toEqual([['association-executive-access', ['association-review']], ['association-posting-access', ['association-notice-post', 'association-event-post']]]);
     // approving also writes through these; the executive role is given none of them here
     for (const write of ['identity-manage', 'user-create', 'accommodation-manage']) expect(forExecutive.flatMap(p => p.actions)).not.toContain(write);
   });
