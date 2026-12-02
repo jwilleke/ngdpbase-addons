@@ -7,6 +7,15 @@
     "ledgerTable": "association_schema_migrations",
     "encrypt": "required"
   },
+  "_comment_calendar": "The Events Calendar: managed, shown to signed-in accounts only, and changed by the holders of association-event-post alone, through the calendar's own manage-permission (ngdpbase#2546). Needs the calendar add-on; the clubhouse calendar stays on calendar-manage.",
+  "ngdpbase.addons.calendar.calendars": {
+    "association-events": {
+      "workflow": "managed",
+      "visibility": "authenticated",
+      "enabled": true,
+      "manage-permission": "association-event-post"
+    }
+  },
   "ngdpbase.permissions.definitions": {
     "association-review": {
       "description": "Review what waits for the association's approval: Occupancy information submissions (ORC 5311.09)",
@@ -18,6 +27,18 @@
         "enabled": true,
         "description": "An approved occupancy submission applied, as the system, naming the decider; the unit and the entry type, never the answers. Filing and deciding the review are recorded by core"
       }
+    },
+    "association-notice-post": {
+      "description": "Post a notice for occupants and owners, or for owners only",
+      "label": "Post notices",
+      "icon": "megaphone",
+      "color": "#fd7e14"
+    },
+    "association-event-post": {
+      "description": "Add, edit and delete events on the association's Events Calendar; gives no power over clubhouse reservations",
+      "label": "Post events to the Events Calendar",
+      "icon": "calendar-event",
+      "color": "#20c997"
     },
     "occupancy-submit": {
       "description": "An Occupancy information submission was received and kept for review; who sent it, the unit and the entry type, never the answers",
@@ -75,6 +96,33 @@
       ],
       "actions": [
         "association-review"
+      ]
+    },
+    {
+      "id": "association-posting-access",
+      "name": "Association: posting",
+      "description": "The executive role and admins post notices and add events to the Events Calendar. The calendar's own manage permission is association-event-post, so this grants no power over the clubhouse calendar or its reservations (calendar-manage).",
+      "priority": 90,
+      "effect": "allow",
+      "subjects": [
+        {
+          "type": "role",
+          "value": "executive"
+        },
+        {
+          "type": "role",
+          "value": "admin"
+        }
+      ],
+      "resources": [
+        {
+          "type": "page",
+          "pattern": "*"
+        }
+      ],
+      "actions": [
+        "association-notice-post",
+        "association-event-post"
       ]
     }
   ]
