@@ -144,6 +144,12 @@ From ngdpbase 5.34.0 ([#2041](https://github.com/jwilleke/ngdpbase/issues/2041),
 - __Start-up conversion__, once, for submissions kept before this: each `submitted_by` that is still a username goes through `IdentityManager.convertReference` under the system context, one write per submission, and the name moves to `submitter_name`. A name with no account becomes `orphan:<name>`, so a later account with that name never becomes the submitter. `@id`s, orphans and `anonymous` are skipped, so a second start writes nothing. Counts only are logged. When the identity store cannot answer, the whole pass is postponed to the next start. Orphans and a postponed pass show in the add-on's status on Admin → Add-ons.
 - Nothing else is stored by user: core tells the holders of `association-review` at the time, and records who decided; `occupancy-approve` is the system's row, naming the decider in its reason and `decidedBy`.
 
+## Notices
+
+The "Post a notice" form ([#62](https://github.com/jwilleke/ngdpbase-addons/issues/62)) is submitted only by a holder of `association-notice-post` (`submitPermission`). The handler asks the permission again, records `notice-post` first (the add-on's refuse event: no record, no notice), checks the answers (both dates real, show-until not before show-from), and keeps the notice in `association_notices` for `residents` (owners and occupants, Home) or `owners` (the owners' page). The poster's identity `@id` is kept for the audit record and is never read back.
+
+`NoticeManager.current(audience, today?)` is the read a page uses: the notices current on `today` (default today, UTC; pass the site's own day), for that audience only, newest first, headline and text HTML-escaped, with no poster field. It does not check who is reading: the page that calls it decides who sees which audience.
+
 ## Develop
 
 ```bash

@@ -27,7 +27,9 @@ import { fileURLToPath } from 'node:url';
 import reviewRoutes from './routes/review.js';
 import OccupancyManager, { OCCUPANCY_REVIEW, type ApprovalDoors, type EntryRef, type IdentityDoors, type OccupancyAuditRecord, type OccupancyDb, type OccupancyManagerOptions, type OccupancySubmission } from './managers/OccupancyManager.js';
 import { ASSOCIATION_LEDGER_TABLE, ASSOCIATION_MIGRATIONS } from './managers/migrations.js';
+import NoticeManager, { type NoticeAuditRecord, type NoticeDb, type NoticeSubmission } from './managers/NoticeManager.js';
 import { OCCUPANCY_FORM_ID, occupancyForm } from './forms/occupancyForm.js';
+import { NOTICE_FORM_ID, noticeForm } from './forms/noticeForm.js';
 
 interface Engine {
   getManager<T = unknown>(name: string): T | null | undefined;
@@ -82,6 +84,7 @@ interface FormsAddonLike {
 
 let accommodations: AccommodationManagerLike | null = null;
 let occupancy: OccupancyManager | null = null;
+let notices: NoticeManager | null = null;
 let unavailable: string | null = 'not registered yet';
 /** Set while the start-up conversion of stored submitters is postponed or has orphans (#2042); counts only. */
 let attention: string | null = null;
@@ -155,6 +158,10 @@ const AssociationAddon = {
         convertReference: (ctx, stored) => persons.convertReference(ctx, stored)
       } } : {}) });
     engine.registerManager('OccupancyManager', occupancy);
+    // Notices (#62). notice-post is a refuse event too: a record that cannot be written keeps nothing.
+    notices = new NoticeManager({ db: db as unknown as NoticeDb, decide, host,
+      recordAudit: async (record: NoticeAuditRecord): Promise<void> => { await host.recordAuditEvent(auditSink, record as never); } });
+    engine.registerManager('NoticeManager', notices);
     // Carries out an approved occupancy request, as the system, naming the decider (ngdpbase#2112).
     // Registered on every start, before anything is filed, so a site that turns reviews on later works.
     const applying = occupancy;
@@ -192,8 +199,13 @@ const AssociationAddon = {
       // Kept as the person who sent it: their own context, anonymous or signed in.
       formsAddon.registerHandler(OCCUPANCY_FORM_ID, async (submission, { req }) =>
         manager.queue(host.ApiContext.from(req as never, engine as never).getActor(), submission));
+      await formsData.registerShippedForm('association', noticeForm, host.systemContext('association: register the Post a notice form'));
+      const posting = notices;
+      // The forms route asked association-notice-post before this ran; the manager asks it again, as the sender.
+      formsAddon.registerHandler(NOTICE_FORM_ID, async (submission, { req }) =>
+        posting.post(host.ApiContext.from(req as never, engine as never).getActor(), submission as unknown as NoticeSubmission));
     } else {
-      logger.warn('[association] The forms add-on is not enabled: the Occupancy information form is not offered');
+      logger.warn('[association] The forms add-on is not enabled: the Occupancy and Post a notice forms are not offered');
     }
     // The review page (#33): the views folder joins core's, as the forms add-on's does.
     const views = engine.app?.get?.('views') as string | string[] | undefined;
@@ -224,6 +236,7 @@ const AssociationAddon = {
   async shutdown(): Promise<void> {
     accommodations = null;
     occupancy = null;
+    notices = null;
     unavailable = 'not registered yet';
     attention = null;
   }

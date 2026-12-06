@@ -47,6 +47,14 @@
         "on-failure": "refuse",
         "description": "Occupancy information received for review"
       }
+    },
+    "notice-post": {
+      "description": "A notice was posted for residents or owners; who posted it, its id and who it is for, never its headline or text",
+      "grantable": false,
+      "audit": {
+        "on-failure": "refuse",
+        "description": "Notice posted"
+      }
     }
   },
   "ngdpbase.access.policies": [

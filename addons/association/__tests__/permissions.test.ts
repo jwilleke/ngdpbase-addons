@@ -94,3 +94,14 @@ describe('ngdpbase.minVersion', () => {
     expect(major > 5 || (major === 5 && minor >= 49)).toBe(true);
   });
 });
+
+describe('the notice-post audit event (#62)', () => {
+  const event = definitions['notice-post'] as { grantable?: boolean; audit?: { 'on-failure'?: string; description?: string } } | undefined;
+
+  test('is declared, is not a permission anyone is given, and refuses when its record cannot be written', () => {
+    expect(event).toBeDefined();
+    expect(event?.grantable).toBe(false);
+    expect(event?.audit?.['on-failure']).toBe('refuse');
+    expect(event?.audit?.description).toBeTruthy();
+  });
+});
