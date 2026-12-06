@@ -7,6 +7,7 @@ import { describe, expect, test } from 'vitest';
 import { buildAddonHost, openAddonTestDatabase } from '@jwilleke/ngdpbase-types/testing';
 import AssociationAddon from '../index.js';
 import { OCCUPANCY_FORM_ID } from '../forms/occupancyForm.js';
+import { NOTICE_FORM_ID } from '../forms/noticeForm.js';
 import { fakeReviews, type FakeReviews } from './fakeReviews.js';
 
 const defaults = JSON.parse(readFileSync(new URL('../config/default-config.json', import.meta.url), 'utf8')) as Record<string, unknown>;
@@ -80,7 +81,7 @@ describe('association register()', () => {
     expect(engine.mounts).toEqual(['/addons/association']);
     expect((engine.settings.views as string[])[0]).toBe('/core/views');
     expect(engine.cards).toEqual([{ addonName: 'association', title: 'Occupancy review', icon: 'fas fa-clipboard-check', adminUrl: '/addons/association/review' }]);
-    expect(engine.shipped).toHaveLength(1);
+    expect(engine.shipped).toHaveLength(2);
     const [addon, definition, ctx] = engine.shipped[0] as [string, { id: string; store: boolean; notify: boolean }, { reason: string }];
     expect([addon, definition.id, definition.store, definition.notify]).toEqual(['association', OCCUPANCY_FORM_ID, false, false]);
     expect(ctx.reason).toBe('association: register the Occupancy information form');
@@ -92,6 +93,30 @@ describe('association register()', () => {
     expect(await AssociationAddon.status()).toEqual({ healthy: true, message: 'On 3 accommodation(s); 1 occupancy submission(s) waiting for review' });
     await AssociationAddon.shutdown();
     (engine.opened[0] as { close(): void }).close();
+  });
+
+  test('ships the Post a notice form as the system principal, and its handler asks association-notice-post again as the sender (#62)', async () => {
+    const engine = fakeEngine();
+    const asked: string[] = [];
+    let permit = false;
+    engine.managers.set('PolicyDecisionPoint', { usersHolding: async () => [], decide: async (_c: unknown, r: { action: string }) => { asked.push(r.action); return { permit }; } });
+    await AssociationAddon.register(engine, {}, hostForTest());
+    expect(engine.managers.get('NoticeManager')).toBeDefined();
+    const [addon, definition, ctx] = engine.shipped[1] as [string, { id: string; submitPermission: string }, { reason: string }];
+    expect([addon, definition.id, definition.submitPermission]).toEqual(['association', NOTICE_FORM_ID, 'association-notice-post']);
+    expect(ctx.reason).toBe('association: register the Post a notice form');
+
+    const handler = engine.handlers.get(NOTICE_FORM_ID)!;
+    const req = { userContext: { username: 'pat', roles: ['occupant'], isAuthenticated: true } };
+    const data = { headline: 'Pool', text: 'Open', audience: 'Residents', showFrom: '2026-12-06', showUntil: '2026-12-07' };
+    expect(await handler({ id: 'n-1', submittedBy: 'urn:uuid:pat', data }, { engine, req })).toMatchObject({ ok: false });
+    permit = true;
+    expect(await handler({ id: 'n-2', submittedBy: 'urn:uuid:pat', data }, { engine, req })).toEqual({ ok: true });
+    expect(asked).toEqual(['association-notice-post', 'association-notice-post']);
+    const db = engine.opened[0] as { prepare(sql: string): { all(): unknown[] }; close(): void };
+    expect(db.prepare('SELECT id FROM association_notices').all()).toEqual([{ id: 'n-2' }]);
+    await AssociationAddon.shutdown();
+    db.close();
   });
 
   test('on a core with the Executive Hub, registers its card too: the forms waiting, gated by association-review and asked as the viewer', async () => {
