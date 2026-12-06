@@ -59,4 +59,24 @@ const REVIEW_REQUEST: AssociationMigration = {
   }
 };
 
-export const ASSOCIATION_MIGRATIONS: AssociationMigration[] = [OCCUPANCY_SUBMISSIONS, SUBMITTER_NAME, REVIEW_REQUEST];
+const NOTICES: AssociationMigration = {
+  id: '20261206120000',
+  description: 'Notices for residents or owners (#62)',
+  up: (db) => {
+    db.exec(`
+      CREATE TABLE association_notices (
+        id         TEXT PRIMARY KEY,
+        headline   TEXT NOT NULL,
+        body       TEXT NOT NULL,
+        audience   TEXT NOT NULL CHECK (audience IN ('residents', 'owners')),
+        show_from  TEXT NOT NULL,
+        show_until TEXT NOT NULL CHECK (show_until >= show_from),
+        posted_on  TEXT NOT NULL,
+        posted_by  TEXT NOT NULL
+      );
+      CREATE INDEX association_notices_current ON association_notices (audience, show_from, show_until);
+    `);
+  }
+};
+
+export const ASSOCIATION_MIGRATIONS: AssociationMigration[] = [OCCUPANCY_SUBMISSIONS, SUBMITTER_NAME, REVIEW_REQUEST, NOTICES];
