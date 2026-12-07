@@ -29,13 +29,19 @@ export const MY_ACCOMMODATION_URL = '/addons/accommodation/mine';
 
 const HELD_AS = { owner: 'You own this unit', occupant: 'You live in this unit', both: 'You own and live in this unit' };
 
-/** The panel: {units} is one line per unit, already escaped; {link} the URL to My accommodation. */
-export const MY_UNIT_TEMPLATE = `<div class="my-unit">
-  <h4>My unit</h4>
+/**
+ * The panel: {units} is one line per unit, already escaped; {link} the URL to My accommodation.
+ * fw-home-unit and fw-home-title are the Home panel's classes (the fairways theme's home.css), so the
+ * box exists only when there is a unit to put in it.
+ */
+export const MY_UNIT_TEMPLATE = `<div class="fw-home-unit">
+<div class="my-unit">
+  <h2 class="fw-home-title">My unit</h2>
   <ul class="list-unstyled">
 {units}
   </ul>
   <a href="{link}">My accommodation</a>
+</div>
 </div>`;
 
 const heldAs = (as: OwnUnit['as']): string => as.length > 1 ? HELD_AS.both : as[0] === 'owner' ? HELD_AS.owner : HELD_AS.occupant;
