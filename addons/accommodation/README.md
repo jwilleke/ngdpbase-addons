@@ -347,6 +347,10 @@ The board's page, core's `/executive` ([ngdpbase#2094](https://github.com/jwille
 - __Card.__ An __Owners and occupants__ card (`surface: 'executive'`, gated by `accommodation-read`, linking to `/addons/accommodation/residents`). Its `summary(ctx)` (`managers/executiveCard.ts`) asks `accommodation-read` again with the viewer's context, then counts: owner-change requests waiting that the viewer may decide (`host.reviews.listOpen(ctx)`, kind `accommodation.ownership-change`), units with no current owner (`withoutOwner(ctx, ids)`, as the residents page reads it) and units with no usable billing address (`withoutBilling(ids)`). Each is a figure the add-on already keeps, worked out in memory on each visit to the hub, uncached.
 - The card is registered only on a core with the hub (`AddonsManager.executiveCardsFor`). An older core keys cards by add-on alone, so the executive card would take the `/admin` card's place there.
 
+## My unit on Home
+
+`[{MyUnit}]` ([#67](https://github.com/jwilleke/ngdpbase-addons/issues/67)) shows the signed-in viewer's own current units: the address, whether they own or live there, and a link to My accommodation. It reads them through `ResidencyManager.ownUnits` with the viewer's context, so an owner and an occupant each see only their own unit and nothing about anyone else. A signed-out viewer, and an account with no current ownership or occupancy entry (Admin with no unit included), get no output at all. The wording and the link are `MY_UNIT_TEMPLATE` and `MY_ACCOMMODATION_URL` in `plugins/MyUnitPlugin.ts`. Put the call on Home where the site wants it, after the discussion list; the add-on does not edit Home.
+
 ## Permissions and audit
 
 What each accommodation permission and role means, and where it is checked and recorded:
