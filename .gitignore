@@ -15,3 +15,6 @@ addons/*/index.js
 addons/*/.tsbuildinfo
 addons/*/node_modules/
 addons/*/config/ngdpbase-addons.code-workspace
+
+# Root tooling caches (vitest/vite) written by running tests
+node_modules/
