@@ -4,8 +4,8 @@
  * https://github.com/jwilleke/ngdpbase-addons/issues/19). The Fairways Condominiums is the
  * reference site; nothing here is condo-only, so a landlord can use it too.
  *
- * register() registers AccommodationManager, ResidencyManager and the [{Accommodation}]
- * plugin, mounts the API at /api/accommodation and the admin pages at /addons/accommodation
+ * register() registers AccommodationManager, ResidencyManager and the [{Accommodation}] and
+ * [{MyUnit}] plugins, mounts the API at /api/accommodation and the admin pages at /addons/accommodation
  * (who owns and lives in each accommodation, #28), sets the `accommodation` capability, and
  * registers the daily job `accommodation.roles`, which keeps the `owner` and `occupant`
  * roles in step with the dated ownership and occupancy entries (#23). Its card on core's
@@ -34,6 +34,7 @@ import { categoriesFrom } from './managers/categories.js';
 import { lateChargesFrom } from './managers/lateCharges.js';
 import { chargeLinesFrom } from './managers/chargeLines.js';
 import AccommodationPlugin from './plugins/AccommodationPlugin.js';
+import MyUnitPlugin from './plugins/MyUnitPlugin.js';
 import { executiveCardSummary, type ExecutiveCardSummary } from './managers/executiveCard.js';
 
 interface PluginManagerLike { registerPlugin(name: string, plugin: unknown): Promise<void> }
@@ -260,6 +261,7 @@ const AccommodationAddon = {
     host.logger.info(`[accommodation] Accommodations from provider '${accommodations.providerName}': ${accommodations.count()}`);
 
     await engine.getManager<PluginManagerLike>('PluginManager')?.registerPlugin('Accommodation', AccommodationPlugin);
+    await engine.getManager<PluginManagerLike>('PluginManager')?.registerPlugin('MyUnit', MyUnitPlugin);
 
     engine.app?.use('/api/accommodation', apiRoutes(engine, host));
     // The admin pages (#28): the views folder joins core's, as the forms add-on's does.
