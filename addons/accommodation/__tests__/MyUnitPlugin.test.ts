@@ -12,8 +12,8 @@ import { SAMPLE_ACCOMMODATIONS, SAMPLE_USERS, TEST_TODAY } from './fixtures.js';
 const as = (username: string, roles: string[] = []) => ({ username, roles, isAuthenticated: true }) as unknown as ActorContext;
 const visitor = { username: 'anonymous', roles: ['anonymous'], isAuthenticated: false } as unknown as ActorContext;
 
-function render(viewer: ActorContext | undefined, { adminRefused = false }: { adminRefused?: boolean } = {}) {
-  const byId = new Map(SAMPLE_ACCOMMODATIONS.map(u => [u.id, u]));
+function render(viewer: ActorContext | undefined, { adminRefused = false, units = SAMPLE_ACCOMMODATIONS }: { adminRefused?: boolean; units?: typeof SAMPLE_ACCOMMODATIONS } = {}) {
+  const byId = new Map(units.map(u => [u.id, u]));
   const residency = new ResidencyManager({
     users: async () => SAMPLE_USERS,
     accommodation: (id) => byId.get(id),
@@ -78,6 +78,16 @@ describe('[{MyUnit}]', () => {
     expect(await render(as('admin', ['admin']), { adminRefused: true })).toBe('');
     expect(await render(as('old.owner', ['owner']))).toBe('');
     expect(await render(as('moving.in', ['occupant']))).toBe('');
+  });
+
+  test('markup in an address is escaped, never rendered as markup', async () => {
+    const evil = '<script>alert(1)</script><img src=x onerror=alert(2)>';
+    const units = SAMPLE_ACCOMMODATIONS.map(u => u.id === '66-00001.000' ? { ...u, streetNo: evil, streetName: '"\'&', address: undefined } : u);
+    const html = await render(as('pat.example', ['owner']), { units: units as never });
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).toContain('&quot;&#039;&amp;');
   });
 
   test('a signed-out render gets nothing', async () => {
