@@ -33,6 +33,8 @@ function fakeEngine(options: { database?: boolean; forms?: boolean; seed?: strin
   const opened: unknown[] = [];
   const mounts: string[] = [];
   const cards: unknown[] = [];
+  const plugins: Array<[string, unknown]> = [];
+  const bumps: string[] = [];
   const settings: Record<string, unknown> = { views: '/core/views' };
   managers.set('AccommodationManager', { count: () => 3 });
   managers.set('ResidencyManager', { checkEntry: () => null });
@@ -48,6 +50,8 @@ function fakeEngine(options: { database?: boolean; forms?: boolean; seed?: strin
     }
   });
   managers.set('PolicyDecisionPoint', { usersHolding: async () => [], decide: async () => ({ permit: true }) });
+  managers.set('PluginManager', { registerPlugin: async (name: string, plugin: unknown) => { plugins.push([name, plugin]); } });
+  managers.set('CacheManager', { bump: async (topic: string) => { bumps.push(topic); return 'v'; } });
   managers.set('AddonsManager', { registerDashboardCard: (card: unknown) => { cards.push(card); } });
   if (options.identities) managers.set('IdentityManager', options.identities);
   if (options.forms !== false) {
@@ -55,7 +59,7 @@ function fakeEngine(options: { database?: boolean; forms?: boolean; seed?: strin
     managers.set('FormsAddon', { registerHandler: (id: string, h: never) => { handlers.set(id, h); } });
   }
   return {
-    managers, shipped, handlers, opened, mounts, cards, settings,
+    managers, shipped, handlers, opened, mounts, cards, settings, plugins, bumps,
     getManager: <T>(name: string) => managers.get(name) as T | undefined,
     registerManager: (name: string, manager: unknown) => { managers.set(name, manager); },
     app: { use: (route: string) => { mounts.push(route); }, get: (k: string) => settings[k], set: (k: string, v: unknown) => { settings[k] = v; } },
@@ -135,6 +139,19 @@ describe('association register()', () => {
     expect(asked).toEqual([[viewer, 'association-review']]);
     permit = false;
     await expect(cards[1].summary!(viewer)).rejects.toThrow();
+    await AssociationAddon.shutdown();
+    (engine.opened[0] as { close(): void }).close();
+  });
+
+  test('registers [{AssociationNotices}] with the plugin manager, and a posted notice bumps the NoticeManager topic (#64)', async () => {
+    const engine = fakeEngine();
+    await AssociationAddon.register(engine, {}, hostForTest());
+    expect(engine.plugins.map(([name]) => name)).toEqual(['AssociationNotices']);
+    expect(engine.bumps).toEqual([]);
+    const poster = { username: 'p', roles: ['executive'], isAuthenticated: true };
+    const result = await engine.handlers.get(NOTICE_FORM_ID)!({ id: 'n-1', submittedBy: 'urn:uuid:7b1c0f0e-0000-4000-8000-00000000a001', data: { headline: 'H', text: 'T', audience: 'Residents', showFrom: '2026-12-01', showUntil: '2026-12-20' } }, { engine, req: { userContext: poster } });
+    expect(result).toEqual({ ok: true });
+    expect(engine.bumps).toEqual(['NoticeManager']);
     await AssociationAddon.shutdown();
     (engine.opened[0] as { close(): void }).close();
   });

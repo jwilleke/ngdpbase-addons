@@ -30,6 +30,7 @@ import { ASSOCIATION_LEDGER_TABLE, ASSOCIATION_MIGRATIONS } from './managers/mig
 import NoticeManager, { type NoticeAuditRecord, type NoticeDb, type NoticeSubmission } from './managers/NoticeManager.js';
 import { OCCUPANCY_FORM_ID, occupancyForm } from './forms/occupancyForm.js';
 import { NOTICE_FORM_ID, noticeForm } from './forms/noticeForm.js';
+import AssociationNoticesPlugin from './plugins/AssociationNoticesPlugin.js';
 
 interface Engine {
   getManager<T = unknown>(name: string): T | null | undefined;
@@ -77,6 +78,8 @@ interface AddonsManagerLike {
   /** Present on a core with the Executive Hub (ngdpbase#2093). */
   executiveCardsFor?: unknown;
 }
+interface PluginManagerLike { registerPlugin(name: string, plugin: unknown): Promise<void> }
+interface CacheManagerLike { bump(topic: string): Promise<unknown> }
 interface FormsDataManagerLike { registerShippedForm(addon: string, definition: unknown, ctx: ActorContext): Promise<string> }
 interface FormsAddonLike {
   registerHandler(formId: string, handler: (submission: OccupancySubmission, context: { engine: unknown; req: unknown }) => Promise<unknown>): void;
@@ -160,8 +163,11 @@ const AssociationAddon = {
     engine.registerManager('OccupancyManager', occupancy);
     // Notices (#62). notice-post is a refuse event too: a record that cannot be written keeps nothing.
     notices = new NoticeManager({ db: db as unknown as NoticeDb, decide, host,
+      // A posted notice re-renders the pages that list it (#64).
+      bump: () => engine.getManager<CacheManagerLike>('CacheManager')?.bump('NoticeManager') ?? Promise.resolve(),
       recordAudit: async (record: NoticeAuditRecord): Promise<void> => { await host.recordAuditEvent(auditSink, record as never); } });
     engine.registerManager('NoticeManager', notices);
+    await engine.getManager<PluginManagerLike>('PluginManager')?.registerPlugin('AssociationNotices', AssociationNoticesPlugin);
     // Carries out an approved occupancy request, as the system, naming the decider (ngdpbase#2112).
     // Registered on every start, before anything is filed, so a site that turns reviews on later works.
     const applying = occupancy;

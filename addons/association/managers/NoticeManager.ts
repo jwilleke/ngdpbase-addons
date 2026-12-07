@@ -60,6 +60,8 @@ export interface NoticeManagerOptions {
   /** ngdpbase's recordAuditEvent for this add-on; throws when a refuse event cannot be written. */
   recordAudit: (record: NoticeAuditRecord) => Promise<void>;
   host?: Pick<AddonHost, 'actorOf' | 'addonAuditEventName'>;
+  /** Tells the page cache the notices changed, so a page that lists them is rendered again (#64). */
+  bump?: () => Promise<unknown>;
   now?: () => Date;
 }
 
@@ -133,6 +135,7 @@ export default class NoticeManager {
     this.options.db.prepare(`INSERT INTO association_notices
       (id, headline, body, audience, show_from, show_until, posted_on, posted_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(submission.id, headline, text, audience, showFrom, showUntil, this.now().toISOString().slice(0, 10), submission.submittedBy);
+    await this.options.bump?.();
     return { ok: true };
   }
 

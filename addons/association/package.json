@@ -36,6 +36,7 @@
     "managers/*.js",
     "forms/*.js",
     "routes/*.js",
+    "plugins/*.js",
     "views/",
     "config/",
     "pages/",

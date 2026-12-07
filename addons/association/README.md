@@ -157,3 +157,7 @@ cd addons/association && npm install && npm test
 ```
 
 Rules: ngdpbase `docs/guides/addons-developer-guide.md` and the guides it links.
+
+## Notices on Home and the Board Notices page
+
+`[{AssociationNotices max='3'}]` ([#64](https://github.com/jwilleke/ngdpbase-addons/issues/64)) lists the newest current residents notices with their posted date and no poster, ends with "See all" to the seeded Board Notices page, and shows "Post a notice" (to the seeded Post a Notice page, which holds the form) only to a holder of `association-notice-post`. A signed-out viewer gets nothing; owners-only notices never appear in it. The output declares its dependence on the notice store (`NoticeManager` posts bump that topic) and on the date (`Clock`), so the page cache re-renders when a notice is posted or expires. Put it on Home where the site wants it; the add-on does not edit Home.
