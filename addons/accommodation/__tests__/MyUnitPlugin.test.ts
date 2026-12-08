@@ -50,6 +50,12 @@ describe('[{MyUnit}]', () => {
     expect(html).toContain('href="/addons/accommodation/mine"');
   });
 
+  test('a viewer with a unit gets it as a Home panel: the fw-home-unit box and a panel title', async () => {
+    const html = await render(as('pat.example', ['owner']));
+    expect(html).toMatch(/^<div class="fw-home-unit">/);
+    expect(html).toContain('<h2 class="fw-home-title">My unit</h2>');
+  });
+
   test('an owner sees nothing about anyone else: not co-owners, occupants, other units or ids', async () => {
     const html = await render(as('pat.example', ['owner']));
     for (const other of ['Sam Example', 'Lee Renter', 'Moving In', 'Kim', 'Old Owner', 'lee@example', 'pat@example', '103 Sample', '105 Sample', '66-0000']) {
