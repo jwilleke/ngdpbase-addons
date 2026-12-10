@@ -35,6 +35,7 @@ import { lateChargesFrom } from './managers/lateCharges.js';
 import { chargeLinesFrom } from './managers/chargeLines.js';
 import AccommodationPlugin from './plugins/AccommodationPlugin.js';
 import MyUnitPlugin from './plugins/MyUnitPlugin.js';
+import { followRolesJob } from './managers/followRoles.js';
 import { executiveCardSummary, type ExecutiveCardSummary } from './managers/executiveCard.js';
 
 interface PluginManagerLike { registerPlugin(name: string, plugin: unknown): Promise<void> }
@@ -192,13 +193,7 @@ const AccommodationAddon = {
         // The roles job runs now, as the admin who made the change; the job manager retries,
         // records and reports it. A job that cannot even start is logged; the daily run follows.
         ...(rolesJob ? {
-          followRoles: async (ctx: ActorContext) => {
-            try {
-              await rolesJob.enqueue('accommodation.roles', host.jobContextFromRequest(ctx as never));
-            } catch (err) {
-              host.logger.error(`[accommodation] The roles job could not be started after a change by ${ctx.username}: ${err instanceof Error ? err.message : String(err)}`);
-            }
-          }
+          followRoles: followRolesJob(host, rolesJob)
         } : {})
       }
     });
