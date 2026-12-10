@@ -35,6 +35,7 @@ import { lateChargesFrom } from './managers/lateCharges.js';
 import { chargeLinesFrom } from './managers/chargeLines.js';
 import AccommodationPlugin from './plugins/AccommodationPlugin.js';
 import MyUnitPlugin from './plugins/MyUnitPlugin.js';
+import { followRolesJob } from './managers/followRoles.js';
 import { executiveCardSummary, type ExecutiveCardSummary } from './managers/executiveCard.js';
 
 interface PluginManagerLike { registerPlugin(name: string, plugin: unknown): Promise<void> }
@@ -57,7 +58,7 @@ interface BackgroundJobManagerLike {
     id: string; displayName: string; schedule: string; catchUp: 'latest';
     run(reportProgress: (message: string) => void, ctx: ActorContext): Promise<{ success: boolean; summary?: string; error?: string }>;
   }): void;
-  enqueue(jobId: string, requestedBy: ReturnType<AddonHost['jobContextFromRequest']>): Promise<string>;
+  enqueue(jobId: string, requestedBy: ReturnType<AddonHost['systemContext']>): Promise<string>;
 }
 interface UserManagerLike {
   searchUsers(query: string, options: { limit?: number; activeOnly?: boolean }, ctx: ActorContext): Promise<UserRecord[]>;
@@ -189,16 +190,10 @@ const AccommodationAddon = {
             host.logger.error(`[accommodation] Could not send a notice (${message}): ${err instanceof Error ? err.message : String(err)}`);
           }
         },
-        // The roles job runs now, as the admin who made the change; the job manager retries,
-        // records and reports it. A job that cannot even start is logged; the daily run follows.
+        // The roles job runs now, as the system (the reason names who made the change); the job
+        // manager retries, records and reports it. A job that cannot even start is logged; the daily run follows.
         ...(rolesJob ? {
-          followRoles: async (ctx: ActorContext) => {
-            try {
-              await rolesJob.enqueue('accommodation.roles', host.jobContextFromRequest(ctx as never));
-            } catch (err) {
-              host.logger.error(`[accommodation] The roles job could not be started after a change by ${ctx.username}: ${err instanceof Error ? err.message : String(err)}`);
-            }
-          }
+          followRoles: followRolesJob(host, rolesJob)
         } : {})
       }
     });
