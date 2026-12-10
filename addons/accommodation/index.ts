@@ -58,7 +58,7 @@ interface BackgroundJobManagerLike {
     id: string; displayName: string; schedule: string; catchUp: 'latest';
     run(reportProgress: (message: string) => void, ctx: ActorContext): Promise<{ success: boolean; summary?: string; error?: string }>;
   }): void;
-  enqueue(jobId: string, requestedBy: ReturnType<AddonHost['jobContextFromRequest']>): Promise<string>;
+  enqueue(jobId: string, requestedBy: ReturnType<AddonHost['systemContext']>): Promise<string>;
 }
 interface UserManagerLike {
   searchUsers(query: string, options: { limit?: number; activeOnly?: boolean }, ctx: ActorContext): Promise<UserRecord[]>;
@@ -190,8 +190,8 @@ const AccommodationAddon = {
             host.logger.error(`[accommodation] Could not send a notice (${message}): ${err instanceof Error ? err.message : String(err)}`);
           }
         },
-        // The roles job runs now, as the admin who made the change; the job manager retries,
-        // records and reports it. A job that cannot even start is logged; the daily run follows.
+        // The roles job runs now, as the system (the reason names who made the change); the job
+        // manager retries, records and reports it. A job that cannot even start is logged; the daily run follows.
         ...(rolesJob ? {
           followRoles: followRolesJob(host, rolesJob)
         } : {})
