@@ -151,7 +151,10 @@ Occupancy information form. Changes to the unit's occupants and billing also nee
 - An owner also sees the occupants' emails and where the unit's invoices go. An occupant sees the
   owners' names only.
 - No balance: bills, payments and balance are on the dues card the accounting add-on puts on the
-  person's profile, which the page links to (ngdp-accounting-addons D-044).
+  person's profile, which the page links to (ngdp-accounting-addons D-044). The sentence is shown only
+  to a current owner. The link is `/profile#profile-addon-accounting-receivables`, which opens that
+  card (profile cards start closed, ngdpbase#2248). The card is left off the profile until a bill has
+  been issued, so the sentence says so ([#87](https://github.com/jwilleke/ngdpbase-addons/issues/87)).
 - __Billing__ ([ngdpbase#2042](https://github.com/jwilleke/ngdpbase/issues/2042)): any current owner
   of the unit may change where its invoices go, everything the treasurer can: type each address, set
   the shares, add or remove an address (operator, 2026-10-25). It applies at once.

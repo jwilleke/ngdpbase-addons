@@ -3,7 +3,8 @@
 <div class="container-fluid mt-4">
   <%- include('accommodation-page-heading', { icon: 'fa-house-user', title: 'My accommodation', back: { href: '/profile', label: 'Back to Profile' } }) %>
   <p class="text-muted">The units you own or live in today.
-    Your bills, payments and balance are on <a href="/profile">your profile</a>.</p>
+    <%# The dues card (accounting-receivables, D-044) is left off the profile until a bill is issued, and profile cards start closed (ngdpbase#2248); the link opens it. ngdpbase-addons#87. %>
+    <% if (units.some(function (u) { return u.as.indexOf('owner') !== -1; })) { %>Once a bill has been issued for a unit you own, your bills, payments and balance are in the accounting card on <a href="/profile#profile-addon-accounting-receivables">your profile</a>.<% } %></p>
 
   <% if (flash === 'ownership-requested') { %>
     <div class="alert alert-success" data-testid="flash-ownership-requested">Your request was sent to the Board. Nothing changes until the Board approves it.</div>
