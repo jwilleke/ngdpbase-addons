@@ -110,7 +110,6 @@
       "id": "accommodation-admin-access",
       "name": "Accommodation administration",
       "description": "Admins see and manage accommodations, and get its notices. A site grants accommodation-read, accommodation-manage or accommodation-notices to its board or treasurer, and accommodation-ownership-review to its Board, in its own policy.",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {
@@ -136,7 +135,6 @@
       "id": "accommodation-executive-access",
       "name": "Accommodation: the Executive Hub",
       "description": "The board, through core's executive role, reads everything accommodation keeps (every unit, its owners, occupants and billing) decides owners' requests to change a unit's owners, and is told of owners' changes (accommodation-notices). It changes nothing else: no accommodation-manage.",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {
@@ -161,7 +159,6 @@
       "id": "accommodation-units-list-access",
       "name": "Accommodation: the list of unit addresses",
       "description": "Every visitor and every user may see the units by street address, to pick their unit on a form. Addresses only, never names.",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {
@@ -187,7 +184,6 @@
       "id": "accommodation-self-service",
       "name": "Accommodation: owners' and occupants' own units",
       "description": "Owners and occupants see their own units, through the roles the add-on gives from their dated entries (operator, 2026-11-28, ngdpbase-addons#60). The add-on still checks that the person holds a current entry for the unit.",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {
@@ -213,7 +209,6 @@
       "id": "accommodation-owner-self-service",
       "name": "Accommodation: owners' changes to their own units",
       "description": "Owners change their own unit's occupants and where its invoices go; occupants do not (operator, 2026-11-28, ngdpbase-addons#60). The add-on still checks that the person is a current owner of the unit.",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {

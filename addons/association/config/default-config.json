@@ -62,7 +62,6 @@
       "id": "association-review-access",
       "name": "Association: review",
       "description": "Admins decide occupancy submissions on day one, on core's Reviews page or the add-on's own. An approval is applied by the system, naming the decider, so deciding needs association-review alone (ngdpbase#2112); the review page finds each submission's account with search-user. identity-read, identity-manage and user-create date from when the reviewer applied an approval themselves; approval no longer uses them.",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {
@@ -88,7 +87,6 @@
       "id": "association-executive-access",
       "name": "Association: the Executive Hub",
       "description": "The board, through core's executive role, reads the occupancy submissions waiting and decides them, on the Executive Hub, Reviews or the add-on's review page. An approval is applied by the system, naming the decider, so the role needs nothing that writes (ngdpbase#2112).",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {
@@ -110,7 +108,6 @@
       "id": "association-posting-access",
       "name": "Association: posting",
       "description": "The executive role and admins post notices and add events to the Events Calendar. The calendar's own manage permission is association-event-post, so this grants no power over the clubhouse calendar or its reservations (calendar-manage).",
-      "priority": 90,
       "effect": "allow",
       "subjects": [
         {
