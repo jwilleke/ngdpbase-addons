@@ -119,7 +119,8 @@ describe('Streamable HTTP', () => {
         requestInit: { headers: { authorization: `Bearer ${f.token}` } }
       }));
       const listed = await client.listTools();
-      expect(listed.tools).toMatchObject([{ name: 'greet', annotations: { readOnlyHint: true } }]);
+      expect(listed.tools.map((tool) => tool.name)).toEqual(['wiki_list_pages', 'wiki_read_page', 'wiki_search_pages', 'greet']);
+      expect(listed.tools.filter((tool) => tool.name === 'greet')).toMatchObject([{ name: 'greet', annotations: { readOnlyHint: true } }]);
       const called = await client.callTool({ name: 'greet', arguments: { name: 'Reader' } });
       expect(called.content).toEqual([{ type: 'text', text: 'Hello, Reader' }]);
       expect(seen[0].clientId).toBe(f.clientId);
@@ -127,7 +128,9 @@ describe('Streamable HTTP', () => {
       expect(seen[0].actor).toBe(seen[0].ctx.subject);
       expect(JSON.stringify(seen[0].actor)).not.toContain(f.token);
 
-      expect((await client.listResources()).resources).toMatchObject([{ name: 'page', uri: 'wiki://page/one' }]);
+      const resources = (await client.listResources()).resources;
+      expect(resources.map((resource) => resource.name)).toEqual(['wiki_pages', 'page']);
+      expect(resources[1]).toMatchObject({ name: 'page', uri: 'wiki://page/one' });
       expect((await client.readResource({ uri: 'wiki://page/one' })).contents).toMatchObject([{ text: 'Page one' }]);
       expect((await client.listPrompts()).prompts).toMatchObject([{ name: 'summarize' }]);
       expect((await client.getPrompt({ name: 'summarize', arguments: { topic: 'wiki' } })).messages)
@@ -183,7 +186,7 @@ describe('Streamable HTTP', () => {
     f.registry.registerPrompt({ owner: 'phr', name: 'health', scopes: ['phr-read'], handler });
 
     f.auth.scopes = ['page-read'];
-    expect((await f.rpc('tools/list')).result.tools.map((t: any) => t.name)).toEqual(['pages']);
+    expect((await f.rpc('tools/list')).result.tools.map((t: any) => t.name)).toEqual(['wiki_list_pages', 'wiki_read_page', 'wiki_search_pages', 'pages']);
     expect((await f.rpc('tools/call', { name: 'health' })).error).toBeDefined();
     expect((await f.rpc('resources/read', { uri: 'phr://one' })).error).toBeDefined();
     expect((await f.rpc('prompts/get', { name: 'health' })).error).toBeDefined();

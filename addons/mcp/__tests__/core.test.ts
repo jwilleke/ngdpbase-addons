@@ -171,7 +171,7 @@ describe.runIf(Boolean(coreDir) || Boolean(process.env.NGDPBASE_CORE_DIR))('mcp 
 
     expect((await s.post('tools/list', {}, s.otherToken)).status).toBe(401);
     const list = await (await s.post('tools/list', {}, s.token)).json();
-    expect(list.result.tools.map((tool: any) => tool.name)).toEqual(['alpha_read']);
+    expect(list.result.tools.map((tool: any) => tool.name)).toEqual(['wiki_list_pages', 'wiki_read_page', 'wiki_search_pages', 'alpha_read']);
     const call = await (await s.post('tools/call', { name: 'alpha_read', arguments: {} }, s.token)).json();
     expect(call.result.content).toEqual([{ type: 'text', text: s.clientId }]);
   });

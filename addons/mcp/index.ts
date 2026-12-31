@@ -8,11 +8,12 @@
 import type { AddonHost, WikiEngine } from '@jwilleke/ngdpbase-types';
 import McpRegistry from './managers/McpRegistry.js';
 import mcpRoutes, { MCP_PATH, type McpRoutes } from './routes/mcp.js';
+import { registerWikiReads } from './managers/WikiMcp.js';
 
 export { default as McpRegistry } from './managers/McpRegistry.js';
 export type { McpContext, McpTool, McpResource, McpPrompt } from './managers/McpRegistry.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 let registry: McpRegistry | null = null;
 let routes: McpRoutes | null = null;
 
@@ -42,6 +43,8 @@ const McpAddon = {
     // Declared first: nothing is served if core refuses the declaration.
     host.declareProtectedResource({ path: MCP_PATH, scopes });
     const next = new McpRegistry(scopes);
+    // A site that accepts only other contributors' scopes does not expose the wiki.
+    if (scopes.includes('page-read')) registerWikiReads(engine, next);
     const nextRoutes = mcpRoutes(engine, host, next, scopes, VERSION);
     engine.registerManager('McpRegistry', next);
     engine.app.use(MCP_PATH, nextRoutes.router);
