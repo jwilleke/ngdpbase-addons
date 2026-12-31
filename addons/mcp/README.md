@@ -36,6 +36,23 @@ The endpoint is `/api/mcp/mcp`. Core requires an OAuth access token issued for t
 }
 ```
 
+## OAuth discovery
+
+Set `ngdpbase.application.base-url` explicitly to the site's HTTPS address (HTTP is allowed only on localhost). Without it, the OAuth provider does not start.
+
+A client reads `<base-url>/.well-known/oauth-protected-resource/api/mcp/mcp`, which names `<base-url>/oidc` as the authorization server. The authorization server's metadata is at `<base-url>/oidc/.well-known/openid-configuration`. The client uses the authorization code flow with PKCE and requests `resource=<base-url>/api/mcp/mcp`. Core refuses a token issued for another audience, such as `<base-url>/api`. The person signs in and gives consent to the app; they can review and revoke that approval under Profile > My tokens and devices.
+
+Pre-register clients in `oidc-auth-server.clients`, or allow clients that identify themselves with a Client ID Metadata Document:
+
+```json
+{
+  "oidc-auth-server.client-id-metadata-document.enabled": true,
+  "oidc-auth-server.client-id-metadata-document.allowed-hosts": ["agent.example.com"]
+}
+```
+
+Client ID Metadata Documents are off by default. When enabled, an empty `allowed-hosts` list allows any public host, so list only the hosts the site trusts.
+
 ## Read the wiki
 
 When the endpoint accepts `page-read`, the add-on registers these read-only entries under the owner `core`. Each requires `page-read`:
@@ -103,6 +120,8 @@ Tool names, resource names and prompt names must each be unique across contribut
 
 Each handler receives the request's original `context.ctx` (`ApiContext`), `context.actor` and the verified OAuth `context.clientId`. The registry gives handlers neither the request nor its bearer token. Contributors remain responsible for their own consent checks, per-record access and audit receipts. To return a refusal meant for the caller, a tool handler returns `{ isError: true, content: [...] }`; an unexpected exception is logged and the caller gets a generic error.
 
+On every call, a contributor handler checks that the person has given the consent its data requires and that the caller may read each requested record. A person's OAuth approval does not replace these checks. The contributor records an audit event under its own declared events with `host.recordAuditEvent`, naming the tool, the actor and the verified OAuth client as `oauthClientId`. See the [audit guide](https://github.com/jwilleke/ngdpbase/blob/master/docs/guides/audit-developer-guide.md#addons).
+
 Register read-only tools only. A tool marked as non-read-only or destructive is refused. The types are in [managers/McpRegistry.ts](managers/McpRegistry.ts).
 
 ## Tests
@@ -112,6 +131,8 @@ cd addons/mcp
 npm ci
 npm test
 ```
+
+In CI, `.github/workflows/mcp-tests.yml` runs all MCP tests against a built ngdpbase core. The tests in `__tests__/oauth.e2e.test.ts` complete the authorization code flow with PKCE against core's real OAuth provider.
 
 The tests in `__tests__/core.test.ts` use ngdpbase core's own add-on loader, OAuth middleware and metadata route. They run when a built `ngdpbase` checkout is beside this repository, or when `NGDPBASE_CORE_DIR` names one:
 

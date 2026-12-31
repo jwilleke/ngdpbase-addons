@@ -1,6 +1,6 @@
 {
   "name": "@jwilleke/mcp-addon",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A shared remote MCP server over Streamable HTTP, for ngdpbase",
   "license": "Apache-2.0",
   "private": true,
