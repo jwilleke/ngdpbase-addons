@@ -1,0 +1,7 @@
+{
+  "_comment": "The shared MCP endpoint is off unless the site enables it in app-custom-config.json.",
+  "ngdpbase.addons.mcp.enabled": false,
+  "ngdpbase.addons.mcp.scopes": [
+    "page-read"
+  ]
+}
