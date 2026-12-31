@@ -13,7 +13,7 @@ import { registerWikiReads } from './managers/WikiMcp.js';
 export { default as McpRegistry } from './managers/McpRegistry.js';
 export type { McpContext, McpTool, McpResource, McpPrompt } from './managers/McpRegistry.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 let registry: McpRegistry | null = null;
 let routes: McpRoutes | null = null;
 

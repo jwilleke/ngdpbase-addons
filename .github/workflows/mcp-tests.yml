@@ -1,0 +1,54 @@
+name: MCP tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'addons/mcp/**'
+      - '.github/workflows/mcp-tests.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'addons/mcp/**'
+      - '.github/workflows/mcp-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mcp:
+    name: MCP integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ngdpbase-addons
+
+      - uses: actions/checkout@v4
+        with:
+          repository: jwilleke/ngdpbase
+          ref: master
+          path: ngdpbase
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: |
+            ngdpbase/package-lock.json
+            ngdpbase-addons/addons/mcp/package-lock.json
+
+      - name: Build ngdpbase
+        working-directory: ngdpbase
+        run: |
+          sh scripts/npm-ci-retry.sh
+          npx tsc
+
+      - name: Run MCP tests with ngdpbase core
+        working-directory: ngdpbase-addons/addons/mcp
+        run: |
+          export NGDPBASE_CORE_DIR="$GITHUB_WORKSPACE/ngdpbase"
+          npm ci
+          npm test
