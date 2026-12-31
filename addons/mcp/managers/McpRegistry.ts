@@ -40,6 +40,17 @@ export interface McpResource extends Contribution {
   handler(uri: string, context: McpContext): ReadResourceResult | Promise<ReadResourceResult>;
 }
 
+/** A family of resources whose URIs share a prefix. */
+export interface McpResourceTemplate extends Contribution {
+  name: string;
+  uriPrefix: string;
+  uriTemplate: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+  handler(uri: string, context: McpContext): ReadResourceResult | Promise<ReadResourceResult>;
+}
+
 export interface McpPrompt extends Contribution {
   name: string;
   title?: string;
@@ -48,11 +59,12 @@ export interface McpPrompt extends Contribution {
   handler(args: Record<string, string>, context: McpContext): GetPromptResult | Promise<GetPromptResult>;
 }
 
-type Kind = 'tool' | 'resource' | 'prompt';
+type Kind = 'tool' | 'resource' | 'resource template' | 'prompt';
 
 export default class McpRegistry {
   private readonly tools = new Map<string, McpTool>();
   private readonly resources = new Map<string, McpResource>();
+  private readonly resourceTemplates: McpResourceTemplate[] = [];
   private readonly prompts = new Map<string, McpPrompt>();
   private readonly validators = new Map<string, JsonSchemaValidator<unknown>>();
   private readonly validatorProvider = new AjvJsonSchemaValidator();
@@ -91,6 +103,19 @@ export default class McpRegistry {
       }
     }
     this.resources.set(resource.name, { ...resource, scopes: [...resource.scopes] });
+  }
+
+  registerResourceTemplate(template: McpResourceTemplate): void {
+    this.check('resource template', template, new Map(this.resourceTemplates.map((t) => [t.name, t])));
+    if (!URL.canParse(template.uriPrefix)) throw new Error('[mcp] Every resource template needs an absolute URI prefix');
+    if (this.resourceTemplates.some((t) => t.uriPrefix === template.uriPrefix || template.uriPrefix.startsWith(t.uriPrefix) || t.uriPrefix.startsWith(template.uriPrefix))) {
+      throw new Error('[mcp] Overlapping resource template URI prefix');
+    }
+    this.resourceTemplates.push({ ...template, scopes: [...template.scopes] });
+  }
+
+  listResourceTemplateEntries(): readonly McpResourceTemplate[] {
+    return this.resourceTemplates;
   }
 
   registerPrompt(prompt: McpPrompt): void {
@@ -140,6 +165,9 @@ export default class McpRegistry {
   getTool(name: string): McpTool | undefined { return this.tools.get(name); }
   getResource(uri: string): McpResource | undefined {
     for (const resource of this.resources.values()) if (resource.uri === uri) return resource;
+    for (const template of this.resourceTemplates) {
+      if (uri.startsWith(template.uriPrefix) && uri.length > template.uriPrefix.length) return { ...template, uri };
+    }
     return undefined;
   }
   getPrompt(name: string): McpPrompt | undefined { return this.prompts.get(name); }
@@ -155,6 +183,7 @@ export default class McpRegistry {
     this.closed = true;
     this.tools.clear();
     this.resources.clear();
+    this.resourceTemplates.length = 0;
     this.prompts.clear();
     this.validators.clear();
   }

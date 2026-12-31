@@ -7,6 +7,7 @@ import {
   ListResourceTemplatesRequestSchema, ListResourcesRequestSchema, ListToolsRequestSchema,
   McpError, ReadResourceRequestSchema
 } from '@modelcontextprotocol/sdk/types.js';
+import type { ResourceTemplate } from '@modelcontextprotocol/sdk/types.js';
 import type McpRegistry from '../managers/McpRegistry.js';
 import type { McpContext } from '../managers/McpRegistry.js';
 
@@ -73,7 +74,21 @@ export default function mcpRoutes(
     }));
 
     server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: await registry.listResources(context) }));
-    server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({ resourceTemplates: [] }));
+    server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => {
+      const resourceTemplates: ResourceTemplate[] = [];
+      for (const template of registry.listResourceTemplateEntries()) {
+        if (await registry.allowed(template, context)) {
+          resourceTemplates.push({
+            name: template.name,
+            uriTemplate: template.uriTemplate,
+            ...(template.title !== undefined ? { title: template.title } : {}),
+            ...(template.description !== undefined ? { description: template.description } : {}),
+            ...(template.mimeType !== undefined ? { mimeType: template.mimeType } : {})
+          });
+        }
+      }
+      return { resourceTemplates };
+    });
     server.setRequestHandler(ReadResourceRequestSchema, (request) => invoke(async () => {
       const resource = await permitted(registry.getResource(request.params.uri), 'resource', request.params.uri);
       return await resource.handler(resource.uri, context);

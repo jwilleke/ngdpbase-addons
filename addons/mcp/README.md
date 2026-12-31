@@ -2,7 +2,7 @@
 
 A shared remote [Model Context Protocol](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) server for ngdpbase. Enabled add-ons contribute read-only tools, resources and prompts to one Streamable HTTP endpoint, protected by OAuth 2.1. See [epic #97](https://github.com/jwilleke/ngdpbase-addons/issues/97).
 
-This add-on requires ngdpbase 5.56.0 or later. It does not ship any tools of its own.
+This add-on requires ngdpbase 5.56.0 or later. It includes read-only tools and resources for the wiki itself, described below.
 
 ## Enable it
 
@@ -35,6 +35,20 @@ The endpoint is `/api/mcp/mcp`. Core requires an OAuth access token issued for t
   "ngdpbase.addons.mcp.scopes": ["page-read", "phr-read"]
 }
 ```
+
+## Read the wiki
+
+When the endpoint accepts `page-read`, the add-on registers these read-only entries under the owner `core`. Each requires `page-read`:
+
+| Entry | What it returns |
+| --- | --- |
+| `wiki_list_pages` | The names of pages the signed-in person can read, including their own unlocked vault pages, with `limit` and `offset`. |
+| `wiki_read_page` | The source of one page, given as `page` (a name, title, slug or UUID). |
+| `wiki_search_pages` | Pages matching `query` that the signed-in person can read, with a short excerpt. |
+| Resource `ngdpbase-wiki://pages` | The first 100 readable pages. |
+| Resources `ngdpbase-wiki://page/{+page}` | One readable page. Use the `uri` returned by the tools above. |
+
+A page that does not exist and a page the person cannot read give the same refusal. If a site configures `ngdpbase.addons.mcp.scopes` without `page-read`, none of these entries are registered.
 
 ## Contribute tools, resources and prompts
 
