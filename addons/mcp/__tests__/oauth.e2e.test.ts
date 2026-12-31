@@ -139,7 +139,7 @@ describe.runIf(Boolean(coreDir) || Boolean(process.env.NGDPBASE_CORE_DIR))('mcp 
     const views = path.join(dir, 'views');
     mkdirSync(views);
     for (const view of ['oidc-consent', 'error']) writeFileSync(path.join(views, view + '.ejs'), '');
-    f.app.engine('ejs', (_file: string, locals: Record<string, unknown>, cb: (e: Error | null, s?: string) => void) =>
+    f.app.engine('ejs', (_file: string, locals: any, cb: (e: Error | null, s?: string) => void) =>
       cb(null, JSON.stringify({ uid: locals.uid, message: locals.message })));
     f.app.set('view engine', 'ejs');
     f.app.set('views', views);
