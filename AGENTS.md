@@ -152,6 +152,8 @@ linted instead.
 
 ## Project Context
 
+Standing decisions: [docs/standing-decisions.md](docs/standing-decisions.md). Product and deployment decisions, each with its date.
+
 General-purpose [ngdpbase](https://github.com/jwilleke/ngdpbase) add-ons, each independent of
 the others and of any one site. Add-ons and plans are listed in [README.md](README.md).
 
